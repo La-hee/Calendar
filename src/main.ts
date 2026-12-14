@@ -360,7 +360,7 @@ ipcMain.handle(
 // 일정 편집 상태 변경
 ipcMain.handle(
   'window:set-editing',
-  (_event, editing: boolean) => {
+  async (_event, editing: boolean) => {
     if (!mainWindow || mainWindow.isDestroyed()) {
       return false;
     }
@@ -376,12 +376,16 @@ ipcMain.handle(
       mainWindow.show();
       mainWindow.setSkipTaskbar(true);
 
-      // 포커스 설정이 반영된 후 창 활성화
-      setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.focus();
-        }
-      }, 50);
+      // 고정 상태에서 편집을 시작할 때 네이티브 창 포커스를 먼저
+      // 확보한 뒤 렌더러가 입력 요소에 포커스를 줄 수 있게 한다.
+      await new Promise<void>((resolve) => {
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.focus();
+          }
+          resolve();
+        }, 50);
+      });
     }
 
     return true;

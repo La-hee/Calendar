@@ -71,6 +71,7 @@ export default function App() {
   const [time, setTime] = useState('09:00');
   const [color, setColor] = useState(colors[0].value);
   const apiKeyInputRef = useRef<HTMLInputElement>(null);
+  const scheduleTitleInputRef = useRef<HTMLInputElement>(null);
   
   
   useEffect(() => {
@@ -236,11 +237,22 @@ const calendarWeeks = Array.from(
   }, []);
 
   useEffect(() => {
+  let cancelled = false;
+
   window.windowAPI
     .setEditing(Boolean(selectedDate))
+    .then(() => {
+      if (selectedDate && !cancelled) {
+        scheduleTitleInputRef.current?.focus();
+      }
+    })
     .catch((error) => {
       console.error('창 편집 상태 변경 실패:', error);
     });
+
+  return () => {
+    cancelled = true;
+  };
 }, [selectedDate, isWindowLocked]);
 
   useEffect(() => {
@@ -1040,7 +1052,7 @@ useEffect(() => {
             <label className="field">
               일정 이름
               <input
-                autoFocus
+                ref={scheduleTitleInputRef}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="어떤 일정인가요?"
