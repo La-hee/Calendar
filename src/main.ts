@@ -78,6 +78,13 @@ const checkAlarms = () => {
     const target = new Date(occurrenceDate);
     target.setHours(hour, minute, 0, 0);
 
+    //실제 알람 대상 날짜 확인
+    const scheduleDate = schedule.endDate || schedule.date;
+
+    //계산된 일정 날짜와 실제 저장된 일정 날짜가 다르면 알람 제외
+    if(getDateKey(target) !== scheduleDate)
+      continue;
+
     // 실제 알람이 울려야 하는 시각
     const alarmTime = target.getTime() - offset;
     const difference = now.getTime() - alarmTime;
@@ -353,7 +360,7 @@ ipcMain.handle(
 // 일정 편집 상태 변경
 ipcMain.handle(
   'window:set-editing',
-  (_event, editing: boolean) => {
+  async (_event, editing: boolean) => {
     if (!mainWindow || mainWindow.isDestroyed()) {
       return false;
     }
@@ -369,12 +376,16 @@ ipcMain.handle(
       mainWindow.show();
       mainWindow.setSkipTaskbar(true);
 
-      // 포커스 설정이 반영된 후 창 활성화
-      setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.focus();
-        }
-      }, 50);
+      // 고정 상태에서 편집을 시작할 때 네이티브 창 포커스를 먼저
+      // 확보한 뒤 렌더러가 입력 요소에 포커스를 줄 수 있게 한다.
+      await new Promise<void>((resolve) => {
+        setTimeout(() => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.focus();
+          }
+          resolve();
+        }, 50);
+      });
     }
 
     return true;
