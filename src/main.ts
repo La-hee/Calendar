@@ -78,6 +78,13 @@ const checkAlarms = () => {
     const target = new Date(occurrenceDate);
     target.setHours(hour, minute, 0, 0);
 
+    //실제 알람 대상 날짜 확인
+    const scheduleDate = schedule.endDate || schedule.date;
+
+    //계산된 일정 날짜와 실제 저장된 일정 날짜가 다르면 알람 제외
+    if(getDateKey(target) !== scheduleDate)
+      continue;
+
     // 실제 알람이 울려야 하는 시각
     const alarmTime = target.getTime() - offset;
     const difference = now.getTime() - alarmTime;
